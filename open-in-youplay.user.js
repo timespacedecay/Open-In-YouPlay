@@ -1,9 +1,11 @@
 // ==UserScript==
 // @name         Open in YouPlay App
-// @version      2026.04.16_01
+// @version      2026.11.28_01
 // @author       timespacedecay
 // @match        *://*.youtube.com/*
+// @match        *://youtube.com/*
 // @match        *://*.youtu.be/*
+// @match        *://youtu.be/*
 // @match        *://*.yahoo.com/*
 // @match        *://*.bing.com/*
 // @match        *://*.duckduckgo.com/*
@@ -195,9 +197,9 @@
 // @match        *://*.google.co.zm/*
 // @match        *://*.google.co.zw/*
 // @match        *://*.google.cat/*
-// @downloadURL  https://raw.githubusercontent.com/xcfrg/Open-In-Youtube/refs/heads/main/open-in-youtube.user.js
-// @updateURL    https://raw.githubusercontent.com/xcfrg/Open-In-Youtube/refs/heads/main/open-in-youtube.user.js
-// @homepage     https://github.com/xcfrg/Open-In-Youtube
+// @downloadURL  https://raw.githubusercontent.com/timespacedecay/Open-In-YouPlay/main/open-in-youplay.user.js
+// @updateURL    https://raw.githubusercontent.com/timespacedecay/Open-In-YouPlay/main/open-in-youplay.user.js
+// @homepage     https://github.com/timespacedecay/Open-In-YouPlay
 // ==/UserScript==
 
 // Note: Some search engines like DDG and Bing index youtu.be short links
@@ -230,13 +232,27 @@ function convertToYoutubeUrl(urlString) {
 			return null;
 		}
 
-		// Convert to youplay:// protocol
-		// Format: youplay://{pathname}{search}{hash}
-		const pathname = url.pathname
-		const search = url.search || '';
-		const hash = url.hash || '';
+		let youtubeUrl;
+		if (hostname === 'youtu.be' || hostname.endsWith('.youtu.be')) {
+			const videoId = url.pathname.split('/').filter(Boolean)[0];
+			if (!videoId) {
+				return null;
+			}
+			const params = url.search ? url.search.replace(/^\?/, '&') : '';
+			const hash = url.hash || '';
+			youtubeUrl = 'https://www.youtube.com/watch?v=' + videoId + params + hash;
+		} else {
+			// Keep music.youtube.com so Music links aren't rewritten to www.
+			const host = (hostname === 'music.youtube.com' || hostname.endsWith('.music.youtube.com'))
+				? 'music.youtube.com'
+				: 'www.youtube.com';
+			const pathname = url.pathname;
+			const search = url.search || '';
+			const hash = url.hash || '';
+			youtubeUrl = 'https://' + host + pathname + search + hash;
+		}
 
-		return `youplay://openURL?url=${encodeURIComponent('https://www.youtube.com' + pathname + search + hash)}`;
+		return `youplay://openURL?url=${encodeURIComponent(youtubeUrl)}`;
 	} catch (error) {
 		console.error('Error converting to YouTube URL:', error);
 		return null;
